@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quotes — Ledger</title><link rel="stylesheet" href="styles.css"></head>
+<body><div class="shell"><div class="topbar" id="topbar"></div><div class="list-head"><h1 style="font-size:22px;">Quotes</h1><a class="btn btn-stamp" href="quote-new.html">+ New quote</a></div><div id="error-box"></div><div id="quotes" class="card"><p class="muted">Loading…</p></div></div>
+<script src="api.js"></script><script src="nav.js"></script><script>
+Auth.requireLogin(); renderTopbar("quotes");
+async function load(){try{const r=await apiFetch("/quotes/");const q=r.data||[];document.getElementById("quotes").innerHTML=q.length?q.map(x=>`<a href="quote-detail.html?id=${x.id}" style="display:block;padding:14px 0;border-bottom:1px solid var(--paper-line);text-decoration:none;"><strong>${escapeHtml(x.number)}</strong> — ${escapeHtml(x.client_name)}<span style="float:right;">${formatMoney(x.total,x.currency)}</span><div class="muted" style="font-size:12px;">Valid until ${x.valid_until?formatDate(x.valid_until):"—"}</div></a>`).join(""):`<p class="muted">No quotes yet.</p>`;}catch(e){showError(document.getElementById("error-box"),e.message)}} load();
+</script></body></html>
