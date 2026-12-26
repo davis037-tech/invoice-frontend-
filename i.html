@@ -383,22 +383,20 @@ function render(inv) {
               userVisibleOnly: true,
               applicationServerKey,
             }).catch(() => "unknown");
-            throw new Error(
-              `Firefox push subscription failed: ${pushErr.name || "Error"} — ${pushErr.message || "unknown error"}; permission: ${Notification.permission}; push permission: ${permissionState}; service worker: ${registration.active ? registration.active.state : "not active"}; secure: ${window.isSecureContext ? "yes" : "no"}.`
-            );
-          }
-
-          // Firefox can create a push subscription without binding the
-          // subscription to the VAPID public key. If the keyed attempt
-          // resolves to null, retry using the browser's default push service.
-          if (!subscription && navigator.userAgent.includes("Firefox")) {
-            subscription = await registration.pushManager.subscribe({
-              userVisibleOnly: true,
-            });
+            const details = [
+              `name=${pushErr.name || "Error"}`,
+              `message=${pushErr.message || "unknown"}`,
+              `notification=${Notification.permission}`,
+              `push=${permissionState}`,
+              `sw=${registration.active ? registration.active.state : "not active"}`,
+              `secure=${window.isSecureContext ? "yes" : "no"}`,
+              `keyLength=${applicationServerKey.byteLength}`,
+            ].join("; ");
+            throw new Error(`Firefox Web Push subscription failed: ${details}`);
           }
         }
         if (!subscription) {
-          throw new Error("Firefox could not create a push subscription. Please refresh the invoice page and try again.");
+          throw new Error("Firefox Web Push returned no subscription. The browser did not create one.");
         }
         const subscriptionPayload = {
           endpoint: subscription.endpoint,
