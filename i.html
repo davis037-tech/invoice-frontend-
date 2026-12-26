@@ -378,7 +378,7 @@ function render(inv) {
           });
         }
         if (!subscription) {
-          throw new Error("This browser did not create a push subscription. Please allow notifications and try again.");
+          throw new Error("Push subscription creation returned no subscription. This browser may not support Web Push for this page.");
         }
         const subscriptionPayload = {
           endpoint: subscription.endpoint,
