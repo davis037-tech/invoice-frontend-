@@ -7,6 +7,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css" />
+<style>
+  .template-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
+  .template-card { border:1px solid var(--paper-line); border-radius:10px; padding:12px; background:#fff; cursor:pointer; text-align:left; }
+  .template-card.active { border:2px solid var(--stamp); padding:11px; box-shadow:0 4px 14px rgba(176,65,62,.10); }
+  .template-swatch { height:42px; border-radius:6px; margin-bottom:8px; display:flex; align-items:flex-end; padding:6px; font:700 10px var(--font-mono); }
+  .template-card small { display:block; color:var(--slate); font-size:11px; }
+  .vat-row { display:flex; align-items:center; gap:10px; }
+  .vat-row input[type=checkbox] { width:auto; min-height:auto; }
+  @media(max-width:760px){ .template-grid{grid-template-columns:repeat(2,1fr);} }
+  @media(max-width:420px){ .template-grid{grid-template-columns:1fr;} }
+</style>
 </head>
 <body>
   <div class="shell">
@@ -22,6 +33,44 @@
     <p class="muted" id="quota-note" style="font-size:13px;"></p>
 
     <form id="invoice-form">
+      <div class="card">
+        <div class="eyebrow" style="margin-bottom:14px;">Invoice style</div>
+        <div class="template-grid" id="template-grid">
+          <button type="button" class="template-card active" data-template="clean">
+            <div class="template-swatch" style="background:#f7f7f5;color:#1b2430;">INVOICE</div>
+            <strong>Clean Minimal</strong><small>Simple white</small>
+          </button>
+          <button type="button" class="template-card" data-template="photographer">
+            <div class="template-swatch" style="background:#202124;color:#fff;">PHOTO</div>
+            <strong>Photographer</strong><small>Shoot · Edit · Travel</small>
+          </button>
+          <button type="button" class="template-card" data-template="designer">
+            <div class="template-swatch" style="background:#ece8df;color:#7a5c27;">DESIGN</div>
+            <strong>Designer</strong><small>Logo · Revisions · Files</small>
+          </button>
+          <button type="button" class="template-card" data-template="beauty">
+            <div class="template-swatch" style="background:#f3e6e2;color:#8a5c57;">BEAUTY</div>
+            <strong>Beauty / Makeup</strong><small>Appointment date</small>
+          </button>
+          <button type="button" class="template-card" data-template="trades">
+            <div class="template-swatch" style="background:#e9f0f6;color:#244d70;">TRADE</div>
+            <strong>Tradesman</strong><small>Materials · Labour</small>
+          </button>
+        </div>
+        <p class="muted" style="font-size:12px;margin-bottom:0;">Template selection is remembered on this device. PDF styling will use the selected template as the template system is expanded.</p>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow" style="margin-bottom:14px;">Business</div>
+        <div class="field">
+          <label for="business_profile_id">Business profile</label>
+          <select id="business_profile_id">
+            <option value="">Default business details</option>
+          </select>
+          <p class="muted" style="font-size:12px;">Manage logos, business address and bank details in Settings.</p>
+        </div>
+      </div>
+
       <div class="card">
         <div class="eyebrow" style="margin-bottom:14px;">Bill to</div>
         <div class="field">
@@ -55,34 +104,49 @@
       <div class="card">
         <div class="field-row">
           <div class="field">
-            <label for="tax_rate">Tax rate <span class="muted">(e.g. 0.075 = 7.5%)</span></label>
-            <input id="tax_rate" type="number" step="0.0001" min="0" value="0" />
-          </div>
-          <div class="field">
             <label for="currency">Currency</label>
             <select id="currency">
-              <option value="USD">USD</option>
-              <option value="NGN">NGN</option>
-              <option value="GBP">GBP</option>
-              <option value="EUR">EUR</option>
+              <option value="GBP" selected>GBP (£) — UK</option>
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="NGN">NGN (₦)</option>
             </select>
           </div>
-        </div>
-        <div class="field-row">
           <div class="field">
             <label for="payment_terms">Payment terms <span class="muted">(days)</span></label>
-            <input id="payment_terms" type="number" min="0" value="30" />
+            <input id="payment_terms" type="number" min="0" value="14" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="due_date">Due date <span class="muted">(optional)</span></label>
+            <input id="due_date" type="date" />
+          </div>
+          <div class="field">
+            <label>VAT</label>
+            <div class="vat-row">
+              <input id="vat_enabled" type="checkbox" />
+              <label for="vat_enabled" style="margin:0;text-transform:none;font-family:var(--font-sans);letter-spacing:0;">Apply VAT at 20%</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field" id="vat-number-wrap" style="display:none;">
+            <label for="vat_number">VAT number</label>
+            <input id="vat_number" placeholder="GB123456789" />
           </div>
           <div class="field">
             <label for="notes">Notes <span class="muted">(optional)</span></label>
-            <input id="notes" />
+            <input id="notes" placeholder="Payment instructions or thank you note" />
           </div>
         </div>
 
         <div class="totals" style="margin-top:10px;">
           <div class="row"><span>Subtotal</span><span id="preview-subtotal">0.00</span></div>
-          <div class="row"><span>Tax</span><span id="preview-tax">0.00</span></div>
-          <div class="row grand"><span>Total</span><span id="preview-total">0.00</span></div>
+          <div class="row"><span id="tax-label">VAT</span><span id="preview-tax">0.00</span></div>
+          <div class="row grand"><span>Total due</span><span id="preview-total">0.00</span></div>
         </div>
       </div>
 
@@ -91,19 +155,10 @@
   </div>
 
 <template id="line-item-template">
-  <div class="field-row line-item-row" style="grid-template-columns: 3fr 1fr 1fr auto; align-items:end; margin-bottom:10px;">
-    <div class="field" style="margin-bottom:0;">
-      <label>Description</label>
-      <input class="li-description" required />
-    </div>
-    <div class="field" style="margin-bottom:0;">
-      <label>Qty</label>
-      <input class="li-quantity" type="number" min="0" step="0.01" value="1" required />
-    </div>
-    <div class="field" style="margin-bottom:0;">
-      <label>Unit price</label>
-      <input class="li-unit-price" type="number" min="0" step="0.01" value="0" required />
-    </div>
+  <div class="field-row line-item-row" style="grid-template-columns:3fr 1fr 1fr auto;align-items:end;margin-bottom:10px;">
+    <div class="field" style="margin-bottom:0;"><label>Description</label><input class="li-description" required /></div>
+    <div class="field" style="margin-bottom:0;"><label>Qty</label><input class="li-quantity" type="number" min="0" step="0.01" value="1" required /></div>
+    <div class="field" style="margin-bottom:0;"><label>Unit price</label><input class="li-unit-price" type="number" min="0" step="0.01" value="0" required /></div>
     <button type="button" class="btn btn-ghost li-remove" style="padding:10px 14px;">✕</button>
   </div>
 </template>
@@ -119,50 +174,57 @@ if (isGuest) renderGuestBanner();
 
 const params = new URLSearchParams(window.location.search);
 const editId = params.get("edit");
-
 const lineItemsEl = document.getElementById("line-items");
 const template = document.getElementById("line-item-template");
 const errorBox = document.getElementById("error-box");
-
-async function loadQuota() {
-  const note = document.getElementById("quota-note");
-  if (isGuest) {
-    note.textContent = "Browsing as a guest — sign up to send real invoices and get paid.";
-    return;
-  }
-  try {
-    const { data } = await apiFetch("/invoices/quota");
-    note.textContent = `${data.remaining} of ${data.limit} invoices remaining this week`;
-    if (data.remaining === 0) note.style.color = "var(--stamp-red, #a33)";
-  } catch (err) {
-    // Non-critical — don't block the form if this fails.
-  }
-}
 const clientSelect = document.getElementById("client_select");
+const profileSelect = document.getElementById("business_profile_id");
 let clientsById = {};
+let selectedTemplate = localStorage.getItem("ledger_invoice_template") || "clean";
+
+document.querySelectorAll(".template-card").forEach(card => {
+  card.addEventListener("click", () => {
+    selectedTemplate = card.dataset.template;
+    localStorage.setItem("ledger_invoice_template", selectedTemplate);
+    document.querySelectorAll(".template-card").forEach(c => c.classList.toggle("active", c === card));
+  });
+  if (card.dataset.template === selectedTemplate) card.classList.add("active");
+});
+
+function setDefaultDueDate() {
+  const terms = parseInt(document.getElementById("payment_terms").value) || 14;
+  const d = new Date();
+  d.setDate(d.getDate() + terms);
+  document.getElementById("due_date").value = d.toISOString().slice(0,10);
+}
+document.getElementById("payment_terms").addEventListener("input", setDefaultDueDate);
+
+function syncVatUI() {
+  const enabled = document.getElementById("vat_enabled").checked;
+  document.getElementById("vat-number-wrap").style.display = enabled ? "block" : "none";
+  document.getElementById("tax-label").textContent = enabled ? "VAT (20%)" : "VAT";
+  updateTotals();
+}
+document.getElementById("vat_enabled").addEventListener("change", syncVatUI);
 
 function addLineItem(prefill) {
   const row = template.content.cloneNode(true);
   const el = row.querySelector(".line-item-row");
   if (prefill) {
-    el.querySelector(".li-description").value = prefill.description;
-    el.querySelector(".li-quantity").value = prefill.quantity;
-    el.querySelector(".li-unit-price").value = prefill.unit_price;
+    el.querySelector(".li-description").value = prefill.description || "";
+    el.querySelector(".li-quantity").value = prefill.quantity ?? 1;
+    el.querySelector(".li-unit-price").value = prefill.unit_price ?? 0;
   }
-  el.querySelector(".li-remove").addEventListener("click", () => {
-    el.remove();
-    updateTotals();
-  });
+  el.querySelector(".li-remove").addEventListener("click", () => { el.remove(); updateTotals(); });
   el.querySelectorAll("input").forEach(input => input.addEventListener("input", updateTotals));
   lineItemsEl.appendChild(el);
   updateTotals();
 }
-
-document.getElementById("add-line-item").addEventListener("click", addLineItem);
+document.getElementById("add-line-item").addEventListener("click", () => addLineItem());
 
 function getLineItems() {
   return Array.from(lineItemsEl.querySelectorAll(".line-item-row")).map(row => ({
-    description: row.querySelector(".li-description").value,
+    description: row.querySelector(".li-description").value.trim(),
     quantity: parseFloat(row.querySelector(".li-quantity").value) || 0,
     unit_price: parseFloat(row.querySelector(".li-unit-price").value) || 0,
   }));
@@ -170,7 +232,7 @@ function getLineItems() {
 
 function updateTotals() {
   const items = getLineItems();
-  const taxRate = parseFloat(document.getElementById("tax_rate").value) || 0;
+  const taxRate = document.getElementById("vat_enabled").checked ? 0.20 : 0;
   const subtotal = items.reduce((sum, i) => sum + i.quantity * i.unit_price, 0);
   const tax = subtotal * taxRate;
   const total = subtotal + tax;
@@ -178,8 +240,6 @@ function updateTotals() {
   document.getElementById("preview-tax").textContent = tax.toFixed(2);
   document.getElementById("preview-total").textContent = total.toFixed(2);
 }
-
-document.getElementById("tax_rate").addEventListener("input", updateTotals);
 
 clientSelect.addEventListener("change", () => {
   const client = clientsById[clientSelect.value];
@@ -190,29 +250,51 @@ clientSelect.addEventListener("change", () => {
   }
 });
 
+async function loadQuota() {
+  const note = document.getElementById("quota-note");
+  if (isGuest) {
+    note.textContent = "Browsing as a guest — sign up to send real invoices and get paid.";
+    return;
+  }
+  try {
+    const { data } = await apiFetch("/invoices/quota");
+    note.textContent = `${data.remaining} of ${data.limit} invoices remaining this week`;
+  } catch (_) {}
+}
+
 async function loadClients() {
   try {
     const clients = isGuest ? GuestStore.getClients() : (await apiFetch("/clients/")).data;
     clients.forEach(c => {
       clientsById[c.id] = c;
       const opt = document.createElement("option");
-      opt.value = c.id;
-      opt.textContent = c.name;
-      clientSelect.appendChild(opt);
+      opt.value = c.id; opt.textContent = c.name; clientSelect.appendChild(opt);
     });
-  } catch (err) {
-    // non-fatal — manual entry still works
-  }
+  } catch (_) {}
 }
 
-document.getElementById("invoice-form").addEventListener("submit", async (e) => {
+async function loadProfiles() {
+  if (isGuest) {
+    profileSelect.disabled = true;
+    return;
+  }
+  try {
+    const profiles = (await apiFetch("/business-profiles/")).data || [];
+    profiles.forEach(p => {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = p.business_name ? `${p.label} — ${p.business_name}` : p.label;
+      if (p.is_default) opt.selected = true;
+      profileSelect.appendChild(opt);
+    });
+  } catch (_) {}
+}
+
+document.getElementById("invoice-form").addEventListener("submit", async e => {
   e.preventDefault();
   errorBox.innerHTML = "";
   const items = getLineItems();
-  if (!items.length) {
-    showError(errorBox, "Add at least one line item.");
-    return;
-  }
+  if (!items.length) return showError(errorBox, "Add at least one line item.");
 
   const payload = {
     client_id: clientSelect.value || null,
@@ -220,11 +302,18 @@ document.getElementById("invoice-form").addEventListener("submit", async (e) => 
     client_email: document.getElementById("client_email").value.trim(),
     client_address: document.getElementById("client_address").value.trim() || null,
     items,
-    tax_rate: parseFloat(document.getElementById("tax_rate").value) || 0,
+    tax_rate: document.getElementById("vat_enabled").checked ? 0.20 : 0,
     currency: document.getElementById("currency").value,
-    payment_terms: parseInt(document.getElementById("payment_terms").value) || 30,
+    payment_terms: parseInt(document.getElementById("payment_terms").value) || 14,
+    due_date: document.getElementById("due_date").value ? new Date(document.getElementById("due_date").value + "T00:00:00").toISOString() : null,
     notes: document.getElementById("notes").value.trim() || null,
+    business_profile_id: profileSelect.value || null,
   };
+
+  if (payload.tax_rate > 0) {
+    const vatNumber = document.getElementById("vat_number").value.trim();
+    if (vatNumber) payload.notes = `VAT No: ${vatNumber}${payload.notes ? " — " + payload.notes : ""}`;
+  }
 
   const submitBtn = document.getElementById("submit-btn");
   submitBtn.disabled = true;
@@ -233,12 +322,13 @@ document.getElementById("invoice-form").addEventListener("submit", async (e) => 
   try {
     let savedInvoice;
     if (isGuest) {
-      savedInvoice = GuestStore.saveInvoice({ ...payload, id: editId || undefined });
+      savedInvoice = GuestStore.saveInvoice({ ...payload, id: editId || undefined, template: selectedTemplate });
     } else {
       const data = editId
-        ? await apiFetch(`/invoices/${editId}`, { method: "PUT", body: payload })
-        : await apiFetch("/invoices/", { method: "POST", body: payload });
+        ? await apiFetch(`/invoices/${editId}`, { method:"PUT", body:payload })
+        : await apiFetch("/invoices/", { method:"POST", body:payload });
       savedInvoice = data.data;
+      localStorage.setItem("ledger_invoice_template", selectedTemplate);
     }
     window.location.href = `invoice-detail.html?id=${savedInvoice.id}`;
   } catch (err) {
@@ -253,14 +343,9 @@ async function loadForEdit() {
   document.getElementById("page-heading").textContent = "Edit invoice";
   document.getElementById("submit-btn").textContent = "Save changes";
   document.getElementById("quota-note").style.display = "none";
-
   try {
     const inv = isGuest ? GuestStore.getInvoice(editId) : (await apiFetch(`/invoices/${editId}`)).data;
-    if (!inv) {
-      showError(errorBox, "Invoice not found.");
-      document.getElementById("invoice-form").style.display = "none";
-      return;
-    }
+    if (!inv) return showError(errorBox, "Invoice not found.");
     if (inv.status !== "DRAFT") {
       showError(errorBox, "Only draft invoices can be edited.");
       document.getElementById("invoice-form").style.display = "none";
@@ -269,24 +354,21 @@ async function loadForEdit() {
     document.getElementById("client_name").value = inv.client_name;
     document.getElementById("client_email").value = inv.client_email;
     document.getElementById("client_address").value = inv.client_address || "";
-    document.getElementById("tax_rate").value = inv.tax_rate;
-    document.getElementById("currency").value = inv.currency;
-    document.getElementById("payment_terms").value = inv.payment_terms;
+    document.getElementById("currency").value = inv.currency || "GBP";
+    document.getElementById("payment_terms").value = inv.payment_terms || 14;
     document.getElementById("notes").value = inv.notes || "";
+    if (parseFloat(inv.tax_rate) > 0) document.getElementById("vat_enabled").checked = true;
+    if (inv.due_date) document.getElementById("due_date").value = new Date(inv.due_date).toISOString().slice(0,10);
+    if (inv.business_profile_id) profileSelect.value = inv.business_profile_id;
     inv.items.forEach(item => addLineItem(item));
-    updateTotals();
-  } catch (err) {
-    showError(errorBox, err.message);
-  }
+    syncVatUI();
+  } catch (err) { showError(errorBox, err.message); }
 }
 
 loadClients();
-if (editId) {
-  loadForEdit();
-} else {
-  loadQuota();
-  addLineItem();
-}
+loadProfiles();
+loadQuota();
+if (editId) loadForEdit(); else { setDefaultDueDate(); addLineItem(); syncVatUI(); }
 </script>
 </body>
 </html>
