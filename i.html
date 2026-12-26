@@ -370,8 +370,24 @@ function render(inv) {
         const raw = atob(config.public_key.split("-").join("+").split("_").join("/") + padding);
         const applicationServerKey = Uint8Array.from(raw, (ch) => ch.charCodeAt(0));
         let subscription = await registration.pushManager.getSubscription();
-        if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
-        await apiFetch("/public/invoices/" + encodeURIComponent(token) + "/push-subscription", { method: "POST", skipAuth: true, body: subscription.toJSON() });
+        if (!subscription) {
+          subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey,
+          });
+        }
+        if (!subscription || typeof subscription.toJSON !== "function") {
+          throw new Error("This browser could not create a push subscription. Please open this invoice in Chrome and try again.");
+        }
+        const subscriptionPayload = subscription.toJSON();
+        if (!subscriptionPayload || !subscriptionPayload.endpoint || !subscriptionPayload.keys) {
+          throw new Error("The browser returned an invalid notification subscription. Please open this invoice in Chrome and try again.");
+        }
+        await apiFetch("/public/invoices/" + encodeURIComponent(token) + "/push-subscription", {
+          method: "POST",
+          skipAuth: true,
+          body: subscriptionPayload,
+        });
         statusEl.textContent = "Payment reminders are enabled on this device."; enableRemindersBtn.textContent = "Reminders enabled ✓";
       } catch (err) {
         statusEl.textContent = err.message || "Could not enable payment reminders."; enableRemindersBtn.disabled = false; enableRemindersBtn.textContent = "Enable payment reminders";
