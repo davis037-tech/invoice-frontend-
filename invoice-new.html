@@ -9,7 +9,14 @@
 <link rel="stylesheet" href="styles.css" />
 <style>
   .template-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
-  .template-card { border:1px solid var(--paper-line); border-radius:10px; padding:12px; background:#fff; cursor:pointer; text-align:left; }
+  .template-card { border:1px solid var(--paper-line); border-radius:10px; padding:8px; background:#fff; cursor:pointer; text-align:left; transition:.15s; }
+  .template-card:hover { transform:translateY(-2px); }
+  .template-card.active { transform:translateY(-2px); }
+  .template-preview { height:100px; border-radius:7px; overflow:hidden; margin-bottom:8px; border:1px solid rgba(0,0,0,.08); }
+  .mini-invoice { height:100%; padding:10px; font-family:Arial,sans-serif; font-size:7px; }
+  .mini-title { font-size:14px; font-weight:800; letter-spacing:-.03em; }
+  .mini-line { height:5px; margin:5px 0; background:currentColor; opacity:.15; border-radius:3px; }
+  .mini-total { margin-top:9px; font-size:11px; font-weight:800; text-align:right; }
   .template-card.active { border:2px solid var(--stamp); padding:11px; box-shadow:0 4px 14px rgba(176,65,62,.10); }
   .template-swatch { height:42px; border-radius:6px; margin-bottom:8px; display:flex; align-items:flex-end; padding:6px; font:700 10px var(--font-mono); }
   .template-card small { display:block; color:var(--slate); font-size:11px; }
@@ -37,27 +44,27 @@
         <div class="eyebrow" style="margin-bottom:14px;">Invoice style</div>
         <div class="template-grid" id="template-grid">
           <button type="button" class="template-card active" data-template="clean">
-            <div class="template-swatch" style="background:#f7f7f5;color:#1b2430;">INVOICE</div>
+            <div class="template-preview"><div class="mini-invoice" style="background:#fff;color:#111"><div class="mini-title">INVOICE</div><div style="margin-top:5px;">YOUR BUSINESS</div><div class="mini-line" style="width:70%"></div><div class="mini-line"></div><div class="mini-line" style="width:82%"></div><div class="mini-total">£250.00</div></div></div>
             <strong>Clean Minimal</strong><small>Simple white</small>
           </button>
           <button type="button" class="template-card" data-template="photographer">
-            <div class="template-swatch" style="background:#202124;color:#fff;">PHOTO</div>
+            <div class="template-preview"><div class="mini-invoice" style="background:#202124;color:#fff"><div class="mini-title">PHOTO</div><div style="margin-top:5px;color:#bbb;">SHOOT DAY · EDIT · TRAVEL</div><div class="mini-line"></div><div class="mini-line" style="width:65%"></div><div class="mini-total">£850.00</div></div></div>
             <strong>Photographer</strong><small>Shoot · Edit · Travel</small>
           </button>
           <button type="button" class="template-card" data-template="designer">
-            <div class="template-swatch" style="background:#ece8df;color:#7a5c27;">DESIGN</div>
+            <div class="template-preview"><div class="mini-invoice" style="background:#f4efe5;color:#6e522b"><div class="mini-title">DESIGN</div><div style="margin-top:5px;">CREATIVE SERVICES</div><div class="mini-line"></div><div class="mini-line" style="width:72%"></div><div class="mini-total">£600.00</div></div></div>
             <strong>Designer</strong><small>Logo · Revisions · Files</small>
           </button>
           <button type="button" class="template-card" data-template="beauty">
-            <div class="template-swatch" style="background:#f3e6e2;color:#8a5c57;">BEAUTY</div>
+            <div class="template-preview"><div class="mini-invoice" style="background:#f7ebe8;color:#875c58"><div class="mini-title">BEAUTY</div><div style="margin-top:5px;">APPOINTMENT · 24 MAY</div><div class="mini-line"></div><div class="mini-line" style="width:76%"></div><div class="mini-total">£180.00</div></div></div>
             <strong>Beauty / Makeup</strong><small>Appointment date</small>
           </button>
           <button type="button" class="template-card" data-template="trades">
-            <div class="template-swatch" style="background:#e9f0f6;color:#244d70;">TRADE</div>
+            <div class="template-preview"><div class="mini-invoice" style="background:#eaf2f8;color:#24527a"><div class="mini-title">INVOICE</div><div style="margin-top:5px;">MATERIALS · LABOUR</div><div class="mini-line"></div><div class="mini-line" style="width:75%"></div><div class="mini-total">£1,240.00</div></div></div>
             <strong>Tradesman</strong><small>Materials · Labour</small>
           </button>
         </div>
-        <p class="muted" style="font-size:12px;margin-bottom:0;">Template selection is remembered on this device. PDF styling will use the selected template as the template system is expanded.</p>
+        <div id="template-live-preview" style="margin-top:16px;"></div><p class="muted" style="font-size:12px;margin-bottom:0;">Pick a design. The same design is used on the invoice page and PDF.</p>
       </div>
 
       <div class="card">
@@ -136,6 +143,10 @@
           <div class="field" id="vat-number-wrap" style="display:none;">
             <label for="vat_number">VAT number</label>
             <input id="vat_number" placeholder="GB123456789" />
+          </div>
+          <div class="field">
+            <label for="payment_url">Pay Now link <span class="muted">(Stripe / PayPal / other)</span></label>
+            <input id="payment_url" type="url" placeholder="https://..." />
           </div>
           <div class="field">
             <label for="notes">Notes <span class="muted">(optional)</span></label>
@@ -308,12 +319,12 @@ document.getElementById("invoice-form").addEventListener("submit", async e => {
     due_date: document.getElementById("due_date").value ? new Date(document.getElementById("due_date").value + "T00:00:00").toISOString() : null,
     notes: document.getElementById("notes").value.trim() || null,
     business_profile_id: profileSelect.value || null,
+    template: selectedTemplate,
+    payment_url: document.getElementById("payment_url").value.trim() || null,
+    vat_number: document.getElementById("vat_number").value.trim() || null,
   };
 
-  if (payload.tax_rate > 0) {
-    const vatNumber = document.getElementById("vat_number").value.trim();
-    if (vatNumber) payload.notes = `VAT No: ${vatNumber}${payload.notes ? " — " + payload.notes : ""}`;
-  }
+  if (payload.tax_rate > 0 && !payload.vat_number) { /* VAT number is optional */ }
 
   const submitBtn = document.getElementById("submit-btn");
   submitBtn.disabled = true;
@@ -357,6 +368,9 @@ async function loadForEdit() {
     document.getElementById("currency").value = inv.currency || "GBP";
     document.getElementById("payment_terms").value = inv.payment_terms || 14;
     document.getElementById("notes").value = inv.notes || "";
+    document.getElementById("payment_url").value = inv.payment_url || "";
+    document.getElementById("vat_number").value = inv.vat_number || "";
+    if (inv.template) { selectedTemplate = inv.template; localStorage.setItem("ledger_invoice_template", selectedTemplate); document.querySelectorAll(".template-card").forEach(c => c.classList.toggle("active", c.dataset.template === selectedTemplate)); renderTemplatePreview(); }
     if (parseFloat(inv.tax_rate) > 0) document.getElementById("vat_enabled").checked = true;
     if (inv.due_date) document.getElementById("due_date").value = new Date(inv.due_date).toISOString().slice(0,10);
     if (inv.business_profile_id) profileSelect.value = inv.business_profile_id;
