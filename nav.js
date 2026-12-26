@@ -14,6 +14,7 @@ function renderTopbar(activePage) {
       <a href="dashboard.html" class="${activePage === 'dashboard' ? 'active' : ''}">Dashboard</a>
       <a href="clients.html" class="${activePage === 'clients' ? 'active' : ''}">Clients</a>
       <a href="invoices.html" class="${activePage === 'invoices' ? 'active' : ''}">Invoices</a>
+      ${!isGuestNav ? `<a href="quotes.html" class="${activePage === 'quotes' ? 'active' : ''}">Quotes</a>` : ""}
       ${!isGuestNav ? `<a href="payments.html" class="${activePage === 'payments' ? 'active' : ''}">Payments</a>` : ""}
       ${!isGuestNav ? `<a href="settings.html" class="${activePage === 'settings' ? 'active' : ''}">Settings</a>` : ""}
       ${!isGuestNav ? `<a href="upgrade.html" class="${activePage === 'upgrade' ? 'active' : ''}">Upgrade</a>` : ""}
