@@ -166,6 +166,10 @@
   .template-designer { --gold:#8a6a32; --gold-bright:#a67f3d; --ink:#302a21; --muted:#817766; --line:#ded5c6; --panel:#f4efe5; }
   .template-beauty { --gold:#a06461; --gold-bright:#b97874; --ink:#352725; --muted:#8e7774; --line:#e6d4d1; --panel:#f8ecea; }
   .template-trades { --gold:#245b88; --gold-bright:#3273a7; --ink:#17324a; --muted:#60758a; --line:#c9d8e4; --panel:#eaf2f8; }
+  .reminder-card { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:16px; margin:16px 0 20px; }
+  .reminder-card h3 { margin:0 0 6px; font-size:15px; }
+  .reminder-card p { margin:0 0 12px; font-size:12px; color:var(--muted); line-height:1.5; }
+  .reminder-status { font-size:12px; margin-top:8px; color:var(--muted); }
   .template-trades .gold-bar { height:12px; }
   .template-photographer .gold-bar { height:12px; background:#fff; }
 </style>
@@ -210,6 +214,7 @@ function render(inv) {
   `).join("");
 
   const canPay = (inv.status === "SENT" || inv.status === "OVERDUE") && (inv.bank_transfer_details || inv.payment_url);
+  const showPayment = (inv.status === "SENT" || inv.status === "OVERDUE") && (inv.bank_transfer_details || inv.payment_url);
   const showBankDetails = (inv.status === "SENT" || inv.status === "OVERDUE") && inv.bank_transfer_details;
 
   container.innerHTML = `
@@ -263,10 +268,19 @@ function render(inv) {
           </div>
         </div>
 
+        ${showPayment ? `
+          <div class="reminder-card" id="reminder-card">
+            <h3>🔔 Get payment reminders</h3>
+            <p>Allow browser notifications so Ledger can remind you when this invoice becomes overdue. No email, SMS, WhatsApp, or domain is required.</p>
+            <button class="btn-gold" id="enable-reminders-btn" type="button">Enable payment reminders</button>
+            <div class="reminder-status" id="reminder-status"></div>
+          </div>
+        ` : ""}
+
         ${inv.notes ? `<div style="margin-top:24px; padding-top:16px; border-top:1px solid var(--line);"><div class="label" style="margin-bottom:6px;">Notes</div><p style="font-size:13px; color:var(--muted);">${escapeHtml(inv.notes)}</p></div>` : ""}
       </div>
 
-      ${showBankDetails ? `
+      ${showPayment ? `
         <div class="step-nav">
           ${inv.payment_url ? `<a class="pay-now" href="${inv.payment_url}" target="_blank" rel="noopener">PAY NOW →</a>` : ""}
           <button class="btn-gold" id="continue-btn">Continue to payment →</button>
@@ -340,6 +354,30 @@ function render(inv) {
     });
   }
 
+  const enableRemindersBtn = document.getElementById("enable-reminders-btn");
+  if (enableRemindersBtn) {
+    const statusEl = document.getElementById("reminder-status");
+    enableRemindersBtn.addEventListener("click", async () => {
+      if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) { statusEl.textContent = "This browser does not support payment reminders."; return; }
+      enableRemindersBtn.disabled = true; enableRemindersBtn.textContent = "Setting up…";
+      try {
+        const permission = await Notification.requestPermission();
+        if (permission !== "granted") throw new Error("Notifications were not allowed. Enable them in your browser settings.");
+        const registration = await navigator.serviceWorker.register("/push-sw.js");
+        const config = await apiFetch("/public/push-config", { skipAuth: true });
+        if (!config.public_key) throw new Error("Payment reminders are not configured yet.");
+        const padding = "=".repeat((4 - config.public_key.length % 4) % 4);
+        const raw = atob(config.public_key.split("-").join("+").split("_").join("/") + padding);
+        const applicationServerKey = Uint8Array.from(raw, (ch) => ch.charCodeAt(0));
+        let subscription = await registration.pushManager.getSubscription();
+        if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
+        await apiFetch("/public/invoices/" + encodeURIComponent(token) + "/push-subscription", { method: "POST", skipAuth: true, body: subscription.toJSON() });
+        statusEl.textContent = "Payment reminders are enabled on this device."; enableRemindersBtn.textContent = "Reminders enabled ✓";
+      } catch (err) {
+        statusEl.textContent = err.message || "Could not enable payment reminders."; enableRemindersBtn.disabled = false; enableRemindersBtn.textContent = "Enable payment reminders";
+      }
+    });
+  }
   const proofForm = document.getElementById("proof-form");
   if (proofForm) {
     proofForm.addEventListener("submit", async (e) => {
