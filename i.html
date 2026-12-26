@@ -373,13 +373,23 @@ function render(inv) {
         const applicationServerKey = Uint8Array.from(raw, (ch) => ch.charCodeAt(0));
         let subscription = await registration.pushManager.getSubscription();
         if (!subscription) {
-          subscription = await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey,
-          });
+          try {
+            subscription = await registration.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey,
+            });
+          } catch (pushErr) {
+            const permissionState = await registration.pushManager.permissionState({
+              userVisibleOnly: true,
+              applicationServerKey,
+            }).catch(() => "unknown");
+            throw new Error(
+              `Firefox push subscription failed: ${pushErr.name || "Error"} — ${pushErr.message || "unknown error"}; permission: ${Notification.permission}; push permission: ${permissionState}; service worker: ${registration.active ? registration.active.state : "not active"}; secure: ${window.isSecureContext ? "yes" : "no"}.`
+            );
+          }
         }
         if (!subscription) {
-          throw new Error(`Push subscription was not created. Browser: ${navigator.userAgent.includes("Chrome") ? "Chrome" : "non-Chrome"}; notification permission: ${Notification.permission}; service worker: ${registration.active ? "active" : "not active"}. Please open this invoice directly in Chrome (not an in-app browser) and try again.`);
+          throw new Error("Firefox returned no push subscription. Please try again after refreshing the invoice.");
         }
         const subscriptionPayload = {
           endpoint: subscription.endpoint,
