@@ -193,11 +193,25 @@ const profileSelect = document.getElementById("business_profile_id");
 let clientsById = {};
 let selectedTemplate = localStorage.getItem("ledger_invoice_template") || "clean";
 
+function renderTemplatePreview() {
+  const el = document.getElementById("template-live-preview");
+  const labels = {
+    clean:["Clean Minimal","White space, crisp black type, simple totals."],
+    photographer:["Photographer","Dark editorial layout for shoot, editing and travel."],
+    designer:["Designer","Warm editorial style for creative services."],
+    beauty:["Beauty / Makeup","Soft neutral styling with appointment details."],
+    trades:["Tradesman / Builder","Strong blue layout with materials and labour."],
+  };
+  const [name,desc] = labels[selectedTemplate] || labels.clean;
+  el.innerHTML = `<div class="card" style="margin:0; padding:18px; border:1px solid var(--paper-line);"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;"><div><div class="eyebrow">Selected design</div><strong style="font-size:18px;">${name}</strong><p class="muted" style="font-size:12px;margin:5px 0 0;">${desc}</p></div><div style="font-size:26px;font-weight:800;">INVOICE</div></div></div>`;
+}
+
 document.querySelectorAll(".template-card").forEach(card => {
   card.addEventListener("click", () => {
     selectedTemplate = card.dataset.template;
     localStorage.setItem("ledger_invoice_template", selectedTemplate);
     document.querySelectorAll(".template-card").forEach(c => c.classList.toggle("active", c === card));
+    renderTemplatePreview();
   });
   if (card.dataset.template === selectedTemplate) card.classList.add("active");
 });
@@ -379,6 +393,7 @@ async function loadForEdit() {
   } catch (err) { showError(errorBox, err.message); }
 }
 
+renderTemplatePreview();
 loadClients();
 loadProfiles();
 loadQuota();
