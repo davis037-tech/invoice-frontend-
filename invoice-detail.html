@@ -76,6 +76,7 @@ function render(inv) {
     ${inv.status === "DRAFT" ? `<button class="btn btn-ghost" id="delete-btn">Delete</button>` : ""}
     ${inv.status === "SENT" || inv.status === "OVERDUE" ? `<button class="btn" id="mark-paid-btn">Mark as paid</button>` : ""}
     ${inv.status === "SENT" || inv.status === "OVERDUE" ? `<button class="btn btn-ghost" id="send-reminder-btn">Send reminder</button>` : ""}
+    ${inv.status === "OVERDUE" && !inv.late_fee_applied ? `<button class="btn btn-ghost" id="late-fee-btn">Apply UK late fee</button>` : ""}
     ${inv.status === "SENT" || inv.status === "OVERDUE" ? `<button class="btn btn-ghost" id="cancel-btn">Cancel invoice</button>` : ""}
     ${inv.status !== "DRAFT" ? `<button class="btn btn-stamp" id="download-pdf-btn">${inv.pdf_downloaded_at ? "Download PDF again" : "Download PDF to get link"}</button>` : ""}
     <button class="btn btn-ghost" id="export-excel-btn">Export to Excel</button>
@@ -173,6 +174,7 @@ function render(inv) {
       <div class="totals">
         <div class="row"><span>Subtotal</span><span>${formatMoney(inv.subtotal, inv.currency)}</span></div>
         <div class="row"><span>Tax (${(inv.tax_rate * 100).toFixed(2)}%)</span><span>${formatMoney(inv.tax_amount, inv.currency)}</span></div>
+        ${inv.late_fee_applied ? `<div class="row"><span>Late-payment compensation</span><span>${formatMoney(inv.late_fee_amount, inv.currency)}</span></div><div class="row"><span>Late interest estimate</span><span>${formatMoney(inv.late_interest_amount, inv.currency)}</span></div>` : ""}
         <div class="row grand"><span>Total due</span><span>${formatMoney(inv.total, inv.currency)}</span></div>
       </div>
 
@@ -231,6 +233,23 @@ function render(inv) {
         showError(errorBox, err.message);
         markPaidBtn.disabled = false;
         markPaidBtn.textContent = "Mark as paid";
+      }
+    });
+  }
+
+  const lateFeeBtn = document.getElementById("late-fee-btn");
+  if (lateFeeBtn) {
+    lateFeeBtn.addEventListener("click", async () => {
+      if (!confirm("Apply the UK late-payment compensation and current-rate interest estimate to this overdue invoice?")) return;
+      lateFeeBtn.disabled = true;
+      lateFeeBtn.textContent = "Applying…";
+      try {
+        await apiFetch(`/invoices/${invoiceId}/late-fee`, { method: "POST" });
+        loadInvoice();
+      } catch (err) {
+        showError(errorBox, err.message);
+        lateFeeBtn.disabled = false;
+        lateFeeBtn.textContent = "Apply UK late fee";
       }
     });
   }
