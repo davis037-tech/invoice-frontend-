@@ -217,6 +217,7 @@ function render(inv) {
       <div class="pad">
         <div class="inv-header">
           <div>
+            ${supplier.business_logo ? `<img src="${supplier.business_logo}" alt="${escapeHtml(supplier.business_name || "Business logo")}" style="max-width:140px;max-height:55px;object-fit:contain;margin-bottom:14px;">` : ""}
             <h1>Invoice</h1>
             <div class="meta-row"><span class="label">Invoice</span><span class="value">${escapeHtml(inv.number)}</span></div>
             <div class="meta-row"><span class="label">Issue date</span><span class="value">${formatDate(inv.issue_date)}</span></div>
