@@ -161,6 +161,13 @@
   .status-tag.PAID { background: #E4EFE1; color: #4C7A3F; }
   .status-tag.OVERDUE { background: #FBEAEA; color: #8A2E2E; }
   .status-tag.CANCELLED { background: #EEEBE5; color: var(--muted); }
+  .pay-now { display:inline-block; background:var(--gold); color:#fff; border-radius:4px; padding:13px 30px; text-decoration:none; font-weight:700; }
+  .template-photographer { --gold:#fff; --gold-bright:#ddd; --ink:#fff; --muted:#b9b9b9; --line:#3a3a3a; --panel:#202124; background:#202124; color:#fff; }
+  .template-designer { --gold:#8a6a32; --gold-bright:#a67f3d; --ink:#302a21; --muted:#817766; --line:#ded5c6; --panel:#f4efe5; }
+  .template-beauty { --gold:#a06461; --gold-bright:#b97874; --ink:#352725; --muted:#8e7774; --line:#e6d4d1; --panel:#f8ecea; }
+  .template-trades { --gold:#245b88; --gold-bright:#3273a7; --ink:#17324a; --muted:#60758a; --line:#c9d8e4; --panel:#eaf2f8; }
+  .template-trades .gold-bar { height:12px; }
+  .template-photographer .gold-bar { height:12px; background:#fff; }
 </style>
 </head>
 <body>
@@ -190,6 +197,9 @@ async function loadInvoice() {
 
 function render(inv) {
   const supplier = inv.supplier || {};
+  const templateClass = `template-${inv.template || "clean"}`;
+  document.querySelector(".doc").className = `doc ${templateClass}`;
+  document.title = `${supplier.business_name || "Invoice"} — ${inv.number}`;
   const itemsRows = inv.items.map(item => `
     <tr>
       <td>${escapeHtml(item.description)}</td>
@@ -256,6 +266,7 @@ function render(inv) {
 
       ${showBankDetails ? `
         <div class="step-nav">
+          ${inv.payment_url ? `<a class="pay-now" href="${inv.payment_url}" target="_blank" rel="noopener">PAY NOW →</a>` : ""}
           <button class="btn-gold" id="continue-btn">Continue to payment →</button>
           ${inv.payment_proof_submitted_at ? `<p style="font-size:12px; color:var(--muted); margin-top:12px;">Payment confirmation submitted ${formatDate(inv.payment_proof_submitted_at)} — awaiting review.</p>` : ""}
         </div>
