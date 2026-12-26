@@ -209,6 +209,7 @@ function render(inv) {
     </tr>
   `).join("");
 
+  const canPay = (inv.status === "SENT" || inv.status === "OVERDUE") && (inv.bank_transfer_details || inv.payment_url);
   const showBankDetails = (inv.status === "SENT" || inv.status === "OVERDUE") && inv.bank_transfer_details;
 
   container.innerHTML = `
