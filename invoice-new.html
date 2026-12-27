@@ -64,7 +64,9 @@
             <strong>Tradesman</strong><small>Materials · Labour</small>
           </button>
         </div>
-        <div id="template-live-preview" style="margin-top:16px;"></div><p class="muted" style="font-size:12px;margin-bottom:0;">Pick a design. The same design is used on the invoice page and PDF.</p>
+        <div id="template-live-preview" style="margin-top:16px;"></div>
+        <p class="muted" style="font-size:12px;margin-bottom:8px;">Pick a design. The same design is used on the invoice page and PDF.</p>
+        <button type="button" class="btn btn-ghost" id="load-template-items">＋ Add suggested services for this template</button>
       </div>
 
       <div class="card">
@@ -193,6 +195,33 @@ const profileSelect = document.getElementById("business_profile_id");
 let clientsById = {};
 let selectedTemplate = localStorage.getItem("ledger_invoice_template") || "clean";
 
+const templateItems = {
+  clean: [
+    { description: "Professional service", quantity: 1, unit_price: 0 },
+    { description: "Additional work", quantity: 1, unit_price: 0 }
+  ],
+  photographer: [
+    { description: "Photography shoot", quantity: 1, unit_price: 0 },
+    { description: "Photo editing & retouching", quantity: 1, unit_price: 0 },
+    { description: "Travel / location fee", quantity: 1, unit_price: 0 }
+  ],
+  designer: [
+    { description: "Design / creative work", quantity: 1, unit_price: 0 },
+    { description: "Revisions", quantity: 1, unit_price: 0 },
+    { description: "Source files / usage licence", quantity: 1, unit_price: 0 }
+  ],
+  beauty: [
+    { description: "Makeup / beauty service", quantity: 1, unit_price: 0 },
+    { description: "Travel / mobile appointment", quantity: 1, unit_price: 0 },
+    { description: "Additional client / service", quantity: 1, unit_price: 0 }
+  ],
+  trades: [
+    { description: "Labour", quantity: 1, unit_price: 0 },
+    { description: "Materials / parts", quantity: 1, unit_price: 0 },
+    { description: "Call-out / travel", quantity: 1, unit_price: 0 }
+  ]
+};
+
 function renderTemplatePreview() {
   const el = document.getElementById("template-live-preview");
   const labels = {
@@ -206,10 +235,24 @@ function renderTemplatePreview() {
   el.innerHTML = `<div class="card" style="margin:0; padding:18px; border:1px solid var(--paper-line);"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;"><div><div class="eyebrow">Selected design</div><strong style="font-size:18px;">${name}</strong><p class="muted" style="font-size:12px;margin:5px 0 0;">${desc}</p></div><div style="font-size:26px;font-weight:800;">INVOICE</div></div></div>`;
 }
 
+document.getElementById("load-template-items").addEventListener("click", () => {
+  const suggestions = templateItems[selectedTemplate] || templateItems.clean;
+  const hasExisting = lineItemsEl.querySelectorAll(".line-item-row").length > 0;
+  if (hasExisting) {
+    const ok = window.confirm("Replace the current line items with the suggested services for this template?");
+    if (!ok) return;
+    lineItemsEl.innerHTML = "";
+  }
+  suggestions.forEach(item => addLineItem(item));
+});
+
 document.querySelectorAll(".template-card").forEach(card => {
   card.addEventListener("click", () => {
     selectedTemplate = card.dataset.template;
     localStorage.setItem("ledger_invoice_template", selectedTemplate);
+    if (!lineItemsEl.querySelector(".line-item-row")) {
+      (templateItems[selectedTemplate] || templateItems.clean).forEach(item => addLineItem(item));
+    }
     document.querySelectorAll(".template-card").forEach(c => c.classList.toggle("active", c === card));
     renderTemplatePreview();
   });
